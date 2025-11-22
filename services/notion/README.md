@@ -6,9 +6,9 @@ This service provides a Python client for interacting with a Notion database via
 
 ### `.env` File
 
-To configure the service, create a `.env` file in the root project. For this service the file should include at least :
+To configure the service, create a `.env` file in the root project. For this service, the file should include at least:
 
-```
+```env
 NOTION_API_KEY=<your-notion-api-key>
 DATABASE_ID=<your-database-id>
 ```
@@ -61,3 +61,8 @@ The `NotionClient` class provides the following functionality:
 
 By using this service, you can streamline interaction with a Notion database while focusing only on the data you need.
 
+## Related Tools
+
+### Webhook Trigger
+
+For webhook-based workflows, check out the companion [WebookProcessor](https://github.com/MarcChen/WebookProcessor) repository. This tool listens for incoming webhooks and can trigger the whole automation workflows.
