@@ -198,7 +198,7 @@ class TestNotionClient:
             return_value={
                 "results": [
                     {
-                        "properties": {"ID": {"unique_id": {"number": 456}}},
+                        "properties": {"ID": {"unique_id": {"number": 123}}},
                         "id": "mock_page_id",
                     }
                 ]
@@ -210,7 +210,7 @@ class TestNotionClient:
         mock_patch_response.text = "Bad Request"
         mock_patch.return_value = mock_patch_response
 
-        result = self.notion_client.uncheck_today_property(task_id=456)
+        result = self.notion_client.uncheck_today_property(task_id=123)
 
         assert result is None
         mock_patch.assert_called_once_with(
