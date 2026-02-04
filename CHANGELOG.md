@@ -319,3 +319,61 @@ These changes collectively enhance the project's functionality, maintainability,
 - Merged PR #40 by @MarcChen: fix : Enhance sync functionality for single Notion page ID
 Update the synchronization process to support fetching a single Notion page by its ID, improving the efficiency of page retrieval and synchronization.
 
+## [2.6.0] - 2026-02-04
+- Merged PR #41 by @Copilot: Uncheck Notion Today property when Google Task is deleted
+When a Google Task is deleted, the corresponding Notion page's "Today" property remained checked, causing stale tasks to persist in daily views.
+
+## Changes
+
+**Google Tasks API Integration**
+- Added `get_deleted_tasks_since()` method leveraging `showDeleted=True` API parameter to retrieve deleted tasks since last sync
+
+**Notion API Integration**  
+- Added `uncheck_today_property()` method to toggle the "Today" checkbox property for a given page ID
+
+**Sync Flow**
+- Extended `sync_google_tasks_to_notion()` with new Step 3 (between completed and status alignment):
+  1. Retrieve deleted tasks from Google Tasks API
+  2. Extract Notion page IDs from task titles (format: `Title | (ID)`)
+  3. Uncheck "Today" property via Notion API
+  4. Log errors and send SMS alerts on failures
+
+```python
+# New sync step in sync_google_tasks_to_notion()
+deleted_tasks = self.google_tasks_manager.get_deleted_tasks_since(
+    tasklist_id, last_successful_sync
+)
+for task_title, task_details in deleted_tasks.items():
+    notion_page_id = self.extract_page_id_from_task_title(task_title)
+    self.notion_client.uncheck_today_property(notion_page_id)
+```
+
+**Tests**
+- `test_get_deleted_tasks_since()` validates deleted task retrieval with `deleted=True` flag
+- `test_uncheck_today_property()` validates successful Today property update
+- `test_uncheck_today_property_failure()` validates error handling
+
+> [!WARNING]
+>
+> <details>
+> <summary>Firewall rules blocked me from connecting to one or more addresses (expand for details)</summary>
+>
+> #### I tried to connect to the following addresses, but was blocked by firewall rules:
+>
+> - `api.notion.com`
+>   - Triggering command: `/usr/bin/python python -m pytest tests/unit/test_google_tasks_manager.py::test_get_deleted_tasks_since tests/unit/test_notion_client.py::TestNotionClient::test_uncheck_today_property tests/unit/test_notion_client.py::TestNotionClient::test_uncheck_today_property_failure -v` (dns block)
+>   - Triggering command: `/usr/bin/python python -m pytest tests/unit/ -v` (dns block)
+>   - Triggering command: `/usr/bin/python python -m pytest tests/unit/test_notion_client.py::TestNotionClient::test_uncheck_today_property tests/unit/test_notion_client.py::TestNotionClient::test_uncheck_today_property_failure -v` (dns block)
+>
+> If you need me to access, download, or install something from one of these locations, you can either:
+>
+> - Configure [Actions setup steps](https://gh.io/copilot/actions-setup-steps) to set up my environment, which run before the firewall is enabled
+> - Add the appropriate URLs or hosts to the custom allowlist in this repository's [Copilot coding agent settings](https://github.com/MarcChen/Notion2GoogleTasks/settings/copilot/coding_agent) (admins only)
+>
+> </details>
+
+<!-- START COPILOT CODING AGENT TIPS -->
+---
+
+💬 We'd love your input! Share your thoughts on Copilot coding agent in our [2 minute survey](https://gh.io/copilot-coding-agent-survey).
+
