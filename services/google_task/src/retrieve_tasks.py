@@ -61,9 +61,7 @@ class GoogleTasksManager:
         """
         try:
             tasklist = {"title": task_list_name}
-            created_tasklist = (
-                self.service.tasklists().insert(body=tasklist).execute()
-            )
+            created_tasklist = self.service.tasklists().insert(body=tasklist).execute()
             return {
                 "title": created_tasklist["title"],
                 "id": created_tasklist["id"],
@@ -145,9 +143,7 @@ class GoogleTasksManager:
         except Exception as e:
             raise Exception(f"Error creating task: {e}")
 
-    def get_task_details(
-        self, tasklist_id: str, task_id: str
-    ) -> Dict[str, Any]:
+    def get_task_details(self, tasklist_id: str, task_id: str) -> Dict[str, Any]:
         """
         Fetches details of a specific task.
 
@@ -185,16 +181,12 @@ class GoogleTasksManager:
             bool: True if the task was successfully deleted.
         """
         try:
-            self.service.tasks().delete(
-                tasklist=tasklist_id, task=task_id
-            ).execute()
+            self.service.tasks().delete(tasklist=tasklist_id, task=task_id).execute()
             return True
         except Exception as e:
             raise Exception(f"Error deleting task: {e}")
 
-    def mark_task_completed(
-        self, tasklist_id: str, task_id: str
-    ) -> Dict[str, Any]:
+    def mark_task_completed(self, tasklist_id: str, task_id: str) -> Dict[str, Any]:
         """
         Marks a specific task as completed.
 
@@ -379,9 +371,7 @@ class GoogleTasksManager:
         except Exception as e:
             raise Exception(f"Error modifying task title: {e}")
 
-    def extract_task_id_from_task_title(
-        self, task_title: str
-    ) -> Optional[int]:
+    def extract_task_id_from_task_title(self, task_title: str) -> Optional[int]:
         """
         Extracts the Notion page ID from the Google Task title.
 
@@ -394,3 +384,41 @@ class GoogleTasksManager:
         if "(" in task_title and task_title.endswith(")"):
             return int(task_title.split("(")[-1].rstrip(")"))
         return None
+
+    def get_deleted_tasks_since(
+        self, tasklist_id: str, last_checked: datetime
+    ) -> Dict[str, Dict[str, Any]]:
+        """
+        Retrieves tasks that have been deleted since the last check.
+
+        Args:
+            tasklist_id (str): ID of the task list.
+            last_checked (datetime): The timestamp of the last check.
+
+        Returns:
+            dict: A dictionary with task titles as keys and task details as values.
+        """
+        try:
+            tasks = (
+                self.service.tasks()
+                .list(
+                    tasklist=tasklist_id,
+                    showCompleted=True,
+                    showHidden=True,
+                    showDeleted=True,
+                    updatedMin=last_checked.isoformat() + "Z",
+                )
+                .execute()
+            )
+            return {
+                task.get("title", "No Title"): {
+                    "id": task["id"],
+                    "status": task.get("status"),
+                    "deleted": task.get("deleted", False),
+                    "updated": task.get("updated"),
+                }
+                for task in tasks.get("items", [])
+                if task.get("deleted", False)
+            }
+        except Exception as e:
+            raise Exception(f"Error retrieving deleted tasks: {e}")

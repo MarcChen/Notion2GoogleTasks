@@ -191,3 +191,57 @@ def test_get_created_tasks_since(mock_manager):
             "due": None,
         },
     }
+
+
+def test_get_deleted_tasks_since(mock_manager):
+    """
+    Test retrieving tasks deleted since the last check.
+    """
+    from datetime import datetime
+
+    last_checked = datetime.utcnow()
+    tasklist_id = "test_tasklist"
+
+    # Mock the API response
+    mock_manager.service.tasks().list().execute.return_value = {
+        "items": [
+            {
+                "title": "Task 1",
+                "id": "1",
+                "status": "needsAction",
+                "deleted": False,
+                "updated": "2023-11-05T12:00:00Z",
+            },
+            {
+                "title": "Task 2 | (12345)",
+                "id": "2",
+                "status": "completed",
+                "deleted": True,
+                "updated": "2023-11-06T12:00:00Z",
+            },
+            {
+                "title": "Task 3 | (67890)",
+                "id": "3",
+                "status": "needsAction",
+                "deleted": True,
+                "updated": "2023-11-07T12:00:00Z",
+            },
+        ]
+    }
+
+    # Test get deleted tasks
+    result = mock_manager.get_deleted_tasks_since(tasklist_id, last_checked)
+    assert result == {
+        "Task 2 | (12345)": {
+            "id": "2",
+            "status": "completed",
+            "deleted": True,
+            "updated": "2023-11-06T12:00:00Z",
+        },
+        "Task 3 | (67890)": {
+            "id": "3",
+            "status": "needsAction",
+            "deleted": True,
+            "updated": "2023-11-07T12:00:00Z",
+        },
+    }

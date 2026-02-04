@@ -72,7 +72,9 @@ class NotionToGoogleTaskSyncer:
     # Method to sync Notion pages to Google Tasks
 
     def sync_pages_to_google_tasks(
-        self, last_successful_sync: Optional[datetime] = None, single_page_id: Optional[str] = None
+        self,
+        last_successful_sync: Optional[datetime] = None,
+        single_page_id: Optional[str] = None,
     ):
         """
         Synchronizes Notion pages to Google Tasks with a progress bar that remains at the top.
@@ -128,14 +130,25 @@ class NotionToGoogleTaskSyncer:
                 if self.task_exists(google_task_lists, page_id) or page.get(
                     "FromTask", False
                 ):
-                    self._verbose_print("Task for page ID '{}' already exists or FromTask enabled. Skipping...", console, "yellow", page_id)
+                    self._verbose_print(
+                        "Task for page ID '{}' already exists or FromTask enabled. Skipping...",
+                        console,
+                        "yellow",
+                        page_id,
+                    )
                     progress.advance(task)
                     continue
 
                 try:
                     tasklist_id = self.ensure_tasklist_exists(tag, google_task_lists)
                 except Exception as e:
-                    self._verbose_print("Error ensuring task list for tag '{}': {}", console, "red", tag, e)
+                    self._verbose_print(
+                        "Error ensuring task list for tag '{}': {}",
+                        console,
+                        "red",
+                        tag,
+                        e,
+                    )
                     progress.advance(task)
                     self.sms_client.send_sms(
                         f"Error ensuring task list for tag '{tag}': {e}"
@@ -164,9 +177,20 @@ class NotionToGoogleTaskSyncer:
                         task_notes=task_description,
                         due_date=recomputed_due_date,
                     )
-                    self._verbose_print("Task for page ID '{}' created successfully!", console, "green", page_id)
+                    self._verbose_print(
+                        "Task for page ID '{}' created successfully!",
+                        console,
+                        "green",
+                        page_id,
+                    )
                 except Exception as e:
-                    self._verbose_print("Error creating task for page ID '{}': {}", console, "red", page_id, e)
+                    self._verbose_print(
+                        "Error creating task for page ID '{}': {}",
+                        console,
+                        "red",
+                        page_id,
+                        e,
+                    )
                     self.sms_client.send_sms(
                         f"Error creating task for page ID '{page_id}': {e}"
                     )
@@ -325,7 +349,7 @@ class NotionToGoogleTaskSyncer:
     def sync_google_tasks_to_notion(self, last_successful_sync: datetime):
         """
         Synchronizes Google Tasks to Notion with proper order and status handling.
-        Processing order: 1. New Tasks → 2. Completed Tasks → 3. Status Alignment
+        Processing order: 1. New Tasks → 2. Completed Tasks → 3. Deleted Tasks → 4. Status Alignment
         """
 
         def print_progress(current_step: int, total_steps: int, step_description: str):
@@ -337,13 +361,15 @@ class NotionToGoogleTaskSyncer:
                 f"\n[blue]Step {current_step}/{total_steps}: {step_description}[/blue]"
             )
 
-        TOTAL_STEPS = 3
+        TOTAL_STEPS = 4
         console = Console()
         task_lists = self.google_tasks_manager.list_task_lists()
 
         for tasklist_name, tasklist_id in task_lists.items():
             # Print out the task list name
-            self._verbose_print("Processing Task List: {}", console, "bold", tasklist_name)
+            self._verbose_print(
+                "Processing Task List: {}", console, "bold", tasklist_name
+            )
 
             # -----------------------------
             # Part 1: Sync NEW tasks
@@ -387,9 +413,20 @@ class NotionToGoogleTaskSyncer:
                                 )
                             )
                             if parent_page_id:
-                                self._verbose_print("Found parent page '{}' with ID: {}", console, "green", parent_page_name, parent_page_id)
+                                self._verbose_print(
+                                    "Found parent page '{}' with ID: {}",
+                                    console,
+                                    "green",
+                                    parent_page_name,
+                                    parent_page_id,
+                                )
                             else:
-                                self._verbose_print("Parent page '{}' not found, creating task without parent", console, "yellow", parent_page_name)
+                                self._verbose_print(
+                                    "Parent page '{}' not found, creating task without parent",
+                                    console,
+                                    "yellow",
+                                    parent_page_name,
+                                )
 
                         # Create new Notion page with FromTask checkbox = True
                         notion_page_id = self.notion_client.create_new_page(
@@ -406,7 +443,13 @@ class NotionToGoogleTaskSyncer:
                             new_title=updated_title,
                         )
                     except Exception as e:
-                        self._verbose_print("Error creating page for task '{}': {}", console, "red", task_title, e)
+                        self._verbose_print(
+                            "Error creating page for task '{}': {}",
+                            console,
+                            "red",
+                            task_title,
+                            e,
+                        )
                         self.sms_client.send_sms(f"Task creation error: {str(e)[:50]}")
                         continue
 
@@ -448,10 +491,53 @@ class NotionToGoogleTaskSyncer:
                         continue
 
             # -----------------------------
-            # Part 3: Align statuses (Notion → Google Tasks)
+            # Part 3: Sync DELETED tasks
             # -----------------------------
             print_progress(
                 current_step=3,
+                total_steps=TOTAL_STEPS,
+                step_description="Sync DELETED tasks to Notion (uncheck Today property)",
+            )
+            deleted_tasks = self.google_tasks_manager.get_deleted_tasks_since(
+                tasklist_id, last_successful_sync
+            )
+            if deleted_tasks:
+                for task_title, task_details in deleted_tasks.items():
+                    try:
+                        notion_page_id = self.extract_page_id_from_task_title(
+                            task_title
+                        )
+                        if not notion_page_id:
+                            self._verbose_print(
+                                "No Notion ID found in deleted task title, skipping...",
+                                console,
+                                "yellow",
+                            )
+                            continue
+                        self.notion_client.uncheck_today_property(notion_page_id)
+                        self._verbose_print(
+                            "Unchecked 'Today' property for Notion page ID: {}",
+                            console,
+                            "green",
+                            notion_page_id,
+                        )
+                    except Exception as e:
+                        self._verbose_print(
+                            "Error unchecking 'Today' for deleted task: {}",
+                            console,
+                            "red",
+                            e,
+                        )
+                        self.sms_client.send_sms(
+                            f"Error unchecking 'Today' for deleted task: {str(e)[:50]}"
+                        )
+                        continue
+
+            # -----------------------------
+            # Part 4: Align statuses (Notion → Google Tasks)
+            # -----------------------------
+            print_progress(
+                current_step=4,
                 total_steps=TOTAL_STEPS,
                 step_description="Align statuses for ACTIVE tasks (Notion → Google)",
             )
@@ -484,8 +570,15 @@ class NotionToGoogleTaskSyncer:
                                 self.google_tasks_manager.mark_task_completed(
                                     tasklist_id, google_task_id
                                 )
-                                self._verbose_print("Marked Google Task ID '{}' as completed", console, "green", google_task_id)
+                                self._verbose_print(
+                                    "Marked Google Task ID '{}' as completed",
+                                    console,
+                                    "green",
+                                    google_task_id,
+                                )
                 except Exception as e:
                     console.print(f"[red]Error syncing statuses: {e}[/red]")
 
-            console.print("[green]Done processing all steps for this task list![/green]")
+            console.print(
+                "[green]Done processing all steps for this task list![/green]"
+            )
