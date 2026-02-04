@@ -91,7 +91,7 @@ class NotionClient:
         except FileNotFoundError as e:
             print(f"[red]Error loading query payload: {e}[/red]")
             return None
-        
+
     def get_page_by_id(self, page_id: str) -> Optional[Dict]:
         """
         Fetches a single page from Notion by its ID.
@@ -248,6 +248,60 @@ class NotionClient:
 
         except requests.exceptions.RequestException as e:
             print(f"[red]Error marking task {task_id} as 'Done': {e}[/red]")
+            return None
+
+    def uncheck_today_property(self, task_id: int) -> Optional[Dict]:
+        """
+        Unchecks the 'Today' property of a Notion page based on the task ID.
+
+        Args:
+            task_id (int): The unique task ID to update.
+
+        Returns:
+            Optional[Dict]: The JSON response from the Notion API if successful; None otherwise.
+        """
+        # Fetch the database to find the unique page ID corresponding to the task ID
+        try:
+            database_response = self.get_filtered_sorted_database(
+                query_page_ids=[task_id]
+            )
+        except Exception as e:
+            print(f"[red]Error fetching database to find task ID {task_id}: {e}[/red]")
+            return None
+
+        if database_response is None:
+            print(f"[red]Failed to fetch database response for task ID {task_id}[/red]")
+            return None
+
+        parsed_data = self.parse_notion_response(database_response)
+        if not parsed_data:
+            print(f"[red]No page found for task ID {task_id}[/red]")
+            return None
+
+        page_id = parsed_data[0].get("page_id", None)
+        if page_id is None:
+            print(f"[red]Failed to find page ID for task ID {task_id}[/red]")
+            raise Exception(f"Failed to find page ID for task ID {task_id}")
+
+        # Update the page to uncheck 'Today' property
+        url = f"https://api.notion.com/v1/pages/{page_id}"
+        payload = {"properties": {"Today": {"checkbox": False}}}
+
+        try:
+            response = requests.patch(url, headers=self.headers, json=payload)
+            if response.status_code == 200:
+                print(
+                    f"[green]Task {task_id} 'Today' property unchecked successfully![/green]"
+                )
+                return response.json()
+            else:
+                print(
+                    f"[red]Failed to uncheck 'Today' for task {task_id}. Status Code: {response.status_code}. Error: {response.text}[/red]"
+                )
+                return None
+
+        except requests.exceptions.RequestException as e:
+            print(f"[red]Error unchecking 'Today' for task {task_id}: {e}[/red]")
             return None
 
     def create_new_page(

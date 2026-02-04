@@ -16,9 +16,7 @@ MOCK_NOTION_RESPONSE = {
                 "Name": {"title": [{"text": {"content": "Task 1"}}]},
                 "Text": {"rich_text": [{"text": {"content": "Some text"}}]},
                 "URL": {
-                    "rich_text": [
-                        {"text": {"link": {"url": "http://example.com"}}}
-                    ]
+                    "rich_text": [{"text": {"link": {"url": "http://example.com"}}}]
                 },
                 "Parent item": {"relation": [{"id": "parent_1"}]},
             },
@@ -84,9 +82,7 @@ class TestNotionClient:
 
     def test_parse_notion_response(self):
         """Test parse_notion_response method."""
-        parsed_data = self.notion_client.parse_notion_response(
-            MOCK_NOTION_RESPONSE
-        )
+        parsed_data = self.notion_client.parse_notion_response(MOCK_NOTION_RESPONSE)
 
         assert len(parsed_data) == 1
         assert parsed_data[0]["page_id"] == "page_1"
@@ -117,9 +113,7 @@ class TestNotionClient:
                 }
             ]
         }
-        parsed_data = self.notion_client.parse_notion_response(
-            incomplete_response
-        )
+        parsed_data = self.notion_client.parse_notion_response(incomplete_response)
 
         assert len(parsed_data) == 1
         assert parsed_data[0]["tags"] is None
@@ -178,4 +172,49 @@ class TestNotionClient:
             "https://api.notion.com/v1/pages/mock_page_id",
             headers=self.notion_client.headers,
             json={"properties": {"Status": {"status": {"name": "Done"}}}},
+        )
+
+    @patch("requests.patch")
+    @patch.object(
+        NotionClient,
+        "get_filtered_sorted_database",
+        return_value=MOCK_NOTION_RESPONSE,
+    )
+    def test_uncheck_today_property(
+        self, mock_get_filtered_sorted_database, mock_patch
+    ):
+        """Test uncheck_today_property method."""
+        mock_patch.return_value.status_code = 200
+        mock_patch.return_value.json.return_value = {"status": "success"}
+
+        response = self.notion_client.uncheck_today_property(123)
+        assert response is not None
+        assert response["status"] == "success"
+
+    @patch("services.notion.src.notion_client.requests.patch")
+    def test_uncheck_today_property_failure(self, mock_patch):
+        """Test uncheck_today_property with a failed API call."""
+        self.notion_client.get_filtered_sorted_database = MagicMock(
+            return_value={
+                "results": [
+                    {
+                        "properties": {"ID": {"unique_id": {"number": 123}}},
+                        "id": "mock_page_id",
+                    }
+                ]
+            }
+        )
+
+        mock_patch_response = MagicMock()
+        mock_patch_response.status_code = 400
+        mock_patch_response.text = "Bad Request"
+        mock_patch.return_value = mock_patch_response
+
+        result = self.notion_client.uncheck_today_property(task_id=123)
+
+        assert result is None
+        mock_patch.assert_called_once_with(
+            "https://api.notion.com/v1/pages/mock_page_id",
+            headers=self.notion_client.headers,
+            json={"properties": {"Today": {"checkbox": False}}},
         )
