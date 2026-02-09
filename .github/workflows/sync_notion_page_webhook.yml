@@ -18,7 +18,7 @@ on:
 jobs:
   sync-single-page:
     name: Sync Single Notion Page to Google Tasks
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
 
     if: github.ref == 'refs/heads/main'  # Only execute on the main branch
 
@@ -124,13 +124,13 @@ jobs:
         shell: bash
         run: |
           export TOKEN_PATH="${{ github.workspace }}/token.json"
-          
+
           # Convert page_id to integer (remove any whitespace)
           PAGE_ID=$(echo "${{ github.event.inputs.page_id }}" | tr -d ' ')
-          
+
           # Run with single page mode
           poetry run python main.py --no-verbose --page-id="$PAGE_ID"
-          
+
           echo "✅ Successfully processed Notion page ID: $PAGE_ID"
         working-directory: ${{ github.workspace }}
         env:

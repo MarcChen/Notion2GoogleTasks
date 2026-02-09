@@ -8,7 +8,7 @@ on:
 jobs:
   sync-notion:
     name: Sync Notion to Google Tasks
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
 
     if: github.ref == 'refs/heads/main'  # Only execute on the main branch
 
