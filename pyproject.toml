@@ -1,28 +1,32 @@
-[tool.poetry]
+[project]
 name = "notion-sync"
 version = "1.0.0"
 description = "A Python project for syncing tasks between Notion and Google Tasks."
-authors = ["Your Name <your.email@example.com>"]
-license = "MIT"
-repository = "https://github.com/MarcChen/Notion2GoogleTasks"
 readme = "README.md"
-packages = [
-    { include = "services" }
+requires-python = ">=3.9,<3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "Your Name", email = "your.email@example.com" }
+]
+urls = { Repository = "https://github.com/MarcChen/Notion2GoogleTasks" }
+dependencies = [
+    "google-auth>=2.37.0,<3",
+    "google-auth-httplib2>=0.2.0,<0.3",
+    "google-auth-oauthlib>=1.2.1,<2",
+    "google-api-python-client>=2.155.0,<3",
+    "rich>=12.0.0,<13",
 ]
 
+[dependency-groups]
+dev = [
+    "black>=24.8.0,<25",
+    "isort>=5.13.2,<6",
+    "pytest>=8.3.4,<9",
+]
 
-[tool.poetry.dependencies]
-python = "^3.9 || ^3.10"
-google-auth = "^2.37.0"
-google-auth-httplib2 = "^0.2.0"
-google-auth-oauthlib = "^1.2.1"
-google-api-python-client = "^2.155.0"
-pytest = "^8.3.4"
-rich = "^12.0.0"
-
-[tool.poetry.dev-dependencies]
-pytest = "^8.3.4"
+[tool.hatch.build.targets.wheel]
+packages = ["services"]
 
 [build-system]
-requires = ["poetry-core>=1.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling>=1.24.0"]
+build-backend = "hatchling.build"

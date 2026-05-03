@@ -69,3 +69,15 @@ GOOGLE_CLIENT_SECRET=""
 
 4. **Trigger the Workflow**:  
   - To test the workflow, go to the **Actions** tab in your repository and manually run the `Sync Notion to Google Tasks` workflow. Alternatively, the workflow is scheduled to run automatically at 8 AM, 12 PM, 4 PM, and 8 PM every day.
+
+## Local Development (uv)
+
+1. Install uv: https://docs.astral.sh/uv/
+2. Install dependencies and tools:
+```
+make install
+```
+3. Run unit tests:
+```
+make test
+```
