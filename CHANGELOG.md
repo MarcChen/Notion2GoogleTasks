@@ -377,3 +377,7 @@ for task_title, task_details in deleted_tasks.items():
 
 💬 We'd love your input! Share your thoughts on Copilot coding agent in our [2 minute survey](https://gh.io/copilot-coding-agent-survey).
 
+## [2.7.0] - 2026-05-03
+- Merged PR #42 by @MarcChen: Refactor code structure to replace poetry by uv
+
+
