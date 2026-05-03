@@ -46,18 +46,16 @@ jobs:
         with:
           python-version: '3.10'
 
-      - name: Install Poetry
-        run: |
-          curl -sSL https://install.python-poetry.org | python3 -
-          export PATH="$HOME/.local/bin:$PATH"
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v3
 
       - name: Install dependencies
         run: |
-          poetry install
+          uv sync --group dev
 
       - name: Run pytest for unit tests
         run: |
-          poetry run pytest tests/unit --maxfail=1
+          uv run pytest tests/unit --maxfail=1
 
       # # Upload pytest results (optional)
       # - name: Upload test results

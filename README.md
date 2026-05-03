@@ -65,6 +65,17 @@
 ## Installation and Usage
 For detailed steps, refer to the [Quickstart Guide](./Quickstart.md).
 
+### Local Setup (uv)
+1. Install uv: https://docs.astral.sh/uv/
+2. Install dependencies and tools:
+  ```bash
+  make install
+  ```
+3. Run unit tests:
+  ```bash
+  make test
+  ```
+
 ### Requirements
 - **Notion**:
     - Notion database ID
